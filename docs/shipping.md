@@ -67,7 +67,8 @@ them all, with their types and defaults. These apply on every platform:
   the launcher's on Android, an `.icns` on the Mac, an `.ico` in the
   `.exe` on Windows, the hicolor theme's from 16 to 512 pixels on
   Linux, the web manifest's, the favicon and iOS's home screen icon on
-  the web.
+  the web (the favicon and the manifest's 192 and 512 icons from
+  `web.icon` when it's set).
 - `accent` is the app's accent color, `"#rrggbb"`: the tint on iOS, the
   seed of the Material 3 color scheme on Android, the color of `Accent`,
   filled buttons and links on the Mac (AppKit's own controls keep the

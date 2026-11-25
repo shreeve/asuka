@@ -26,7 +26,7 @@ asuka build --platform web examples/counter     # 生成静态网站，位于 ex
 
 `asuka build --platform web` 会把应用构建成 WebAssembly，然后在 `dist/web` 中生成一个静态网站，包含：
 
-- `index.html` 和 `manifest.webmanifest`（Web 应用清单，有了它浏览器才会提示安装应用；图标取自 `asuka.toml` 的 `icon`，同时生成 favicon 和 iOS 主屏幕图标）；
+- `index.html` 和 `manifest.webmanifest`（Web 应用清单，有了它浏览器才会提示安装应用；图标取自 `asuka.toml` 的 `icon`（设置了 `web.icon` 时，favicon 和 manifest 中 192 和 512 的图标由它生成），同时生成 favicon 和 iOS 主屏幕图标）；
 - 应用本身 `asuka.<digest>.wasm`，经过优化并去掉了符号表；
 - Asuka 自己的文件，放在 `asuka/<digest>/` 中（应用导入了 `std/sqlite` 时，还包括 SQLite 的 WebAssembly 模块），以及原生包的脚本；
 - 应用的 service worker `sw.<digest>.js`，与 `index.html` 放在一起（作用域是网站所在的文件夹）：即使没有打开应用的任何页面，它也能显示应用的通知和推送（见 [通知与 Web Push](#通知与-web-push)）；

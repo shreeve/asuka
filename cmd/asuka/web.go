@@ -429,11 +429,15 @@ type devServer struct {
 		Out, Error string
 	}
 
-	// The app's icon as icon last read it, and its file's path and time
-	// (under mu).
-	iconPath string
-	iconTime time.Time
-	iconImg  *image.NRGBA
+	// The page's icons as icon last read them, by path (under mu).
+	icons map[string]devIconFile
+}
+
+// devIconFile is an icon as the dev server read it, and its file's time
+// then.
+type devIconFile struct {
+	time time.Time
+	img  *image.NRGBA
 }
 
 // automate sends the page the debug automation's commands (the request's
@@ -598,12 +602,35 @@ func (s *devServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// icon serves the app's icon as the page's favicon (32) or iOS's home
-// screen icon (180), made as a build makes them (webIcons): none without
-// an icon in asuka.toml. The icon is read again only when its file
+// webIcon is the page's icon: asuka.toml's web.icon, else the app's icon
+// ("" for none).
+func (c *appConfig) webIcon() string {
+	if c.Web.Icon != "" {
+		return c.Web.Icon
+	}
+	return c.Icon
+}
+
+// webFullIcon is the icon for what a device puts on a shape or a
+// background of its own (iOS's home screen icon, the manifest's maskable
+// icon): the app's icon when it has one, which is opaque for iOS, else
+// web.icon ("" for none).
+func (c *appConfig) webFullIcon() string {
+	if c.Icon != "" {
+		return c.Icon
+	}
+	return c.Web.Icon
+}
+
+// icon serves the page's favicon (32, webIcon) or iOS's home screen icon
+// (180, webFullIcon), made as a build makes them (webIcons): none without
+// an icon in asuka.toml. An icon is read again only when its file
 // changes, so loadIcon's warnings show once, not on each page load.
 func (s *devServer) icon(w http.ResponseWriter, r *http.Request, p string) {
-	path := s.app.cfg.Icon
+	path, px := s.app.cfg.webIcon(), 32
+	if p == "/icons/apple-touch-icon.png" {
+		path, px = s.app.cfg.webFullIcon(), 180
+	}
 	if path == "" {
 		http.NotFound(w, r)
 		return
@@ -614,20 +641,22 @@ func (s *devServer) icon(w http.ResponseWriter, r *http.Request, p string) {
 		return
 	}
 	s.mu.Lock()
-	img := s.iconImg
-	if s.iconPath != path || !s.iconTime.Equal(fi.ModTime()) {
+	ic, ok := s.icons[path]
+	if !ok || !ic.time.Equal(fi.ModTime()) {
+		var img *image.NRGBA
 		if img, err = loadIcon(path); err == nil {
-			s.iconPath, s.iconTime, s.iconImg = path, fi.ModTime(), img
+			ic = devIconFile{fi.ModTime(), img}
+			if s.icons == nil {
+				s.icons = map[string]devIconFile{}
+			}
+			s.icons[path] = ic
 		}
 	}
 	s.mu.Unlock()
+	img := ic.img
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
-	}
-	px := 32
-	if p == "/icons/apple-touch-icon.png" {
-		px = 180
 	}
 	w.Header().Set("Content-Type", "image/png")
 	png.Encode(w, resize(img, px))
@@ -654,7 +683,7 @@ func (s *devServer) index(w http.ResponseWriter) {
 	io.WriteString(w, webIndex(webPage{
 		Name: s.app.displayName(), Lang: devLangOr("en"),
 		Host: "asuka", Core: "asuka.wasm?" + s.stamp,
-		Scripts: prefixed("asuka/", scriptPaths(*s.scripts.Load())), Icon: s.app.cfg.Icon != "",
+		Scripts: prefixed("asuka/", scriptPaths(*s.scripts.Load())), Icon: s.app.cfg.webIcon() != "",
 		Options: opts,
 	}))
 }
@@ -894,9 +923,11 @@ func buildWeb(app *asukaApp, o *buildOptions) error {
 	// host's directory, named by its digest).
 	scripts := prefixed(hostDir+"/", scriptPaths(pscripts))
 	name := app.displayName()
-	icon := app.cfg.Icon != ""
+	icon := app.cfg.webIcon() != ""
+	var maskable string // the manifest's maskable icon
 	if icon {
-		if err := webIcons(app.cfg.Icon, filepath.Join(out, "icons")); err != nil {
+		var err error
+		if maskable, err = webIcons(app.cfg, filepath.Join(out, "icons")); err != nil {
 			return err
 		}
 	}
@@ -911,7 +942,7 @@ func buildWeb(app *asukaApp, o *buildOptions) error {
 		manifest["icons"] = []map[string]string{
 			{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
 			{"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
-			{"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+			{"src": maskable, "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
 		}
 	}
 	// asuka.toml's fileTypes: an installed app opens them (Chromium's
@@ -1048,30 +1079,49 @@ func size(n int) string {
 	return fmt.Sprintf("%d KB", n>>10)
 }
 
-// webIcons makes the page's icons from the app's square icon: the
-// manifest's (192 and 512), iOS's home screen icon (180) and the favicon.
-func webIcons(src, dir string) error {
-	img, err := loadIcon(src)
-	if err != nil {
-		return err
+// webIcons makes the page's icons in dir: the favicon (32) and the
+// manifest's (192 and 512) from the page's icon (webIcon), and iOS's home
+// screen icon (180) from webFullIcon. It returns the manifest's maskable
+// icon: icon-512.png, or icon-maskable-512.png, made from webFullIcon,
+// when that's another icon.
+func webIcons(c *appConfig, dir string) (string, error) {
+	page, full := c.webIcon(), c.webFullIcon()
+	type file struct {
+		name, src string
+		px        int
+	}
+	icons := []file{{"favicon.png", page, 32}, {"icon-192.png", page, 192}, {"icon-512.png", page, 512}, {"apple-touch-icon.png", full, 180}}
+	maskable := "icons/icon-512.png"
+	if full != page {
+		icons = append(icons, file{"icon-maskable-512.png", full, 512})
+		maskable = "icons/icon-maskable-512.png"
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
+		return "", err
 	}
-	for name, px := range map[string]int{"icon-192.png": 192, "icon-512.png": 512, "apple-touch-icon.png": 180, "favicon.png": 32} {
-		f, err := os.Create(filepath.Join(dir, name))
+	imgs := map[string]*image.NRGBA{}
+	for _, ic := range icons {
+		img, ok := imgs[ic.src]
+		if !ok {
+			var err error
+			if img, err = loadIcon(ic.src); err != nil {
+				return "", err
+			}
+			imgs[ic.src] = img
+		}
+		f, err := os.Create(filepath.Join(dir, ic.name))
 		if err != nil {
-			return err
+			return "", err
 		}
 		w := bufio.NewWriter(f)
-		err = png.Encode(w, resize(img, px))
+		err = png.Encode(w, resize(img, ic.px))
 		w.Flush()
 		f.Close()
 		if err != nil {
-			return err
+			return "", err
 		}
 	}
-	return nil
+	return maskable, nil
 }
 
 // findNatives finds what the app's page loads besides the core again

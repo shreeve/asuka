@@ -370,6 +370,7 @@ Web 构建的配置。
 
 | 键 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
+| `icon` | 路径 | 应用的 `icon` | 页面自己的图标，一张正方形 PNG：favicon、manifest 中 192 和 512 的图标以及通知的图标都按各自的尺寸由它生成（`asuka dev` 的页面也一样）。和应用图标不同，它可以有透明区域（比如圆形的标志）。iOS 主屏幕图标和 manifest 中的 maskable 图标会被设备放到自己的形状或背景上，所以应用有图标时仍由应用图标生成。 |
 | `vapidPublicKey` | 字符串 | 无 | 应用服务器的 VAPID 公钥（base64url），浏览器用它为 `platform/push` 订阅 Web Push。 |
 | `base` | 字符串 | `"/"` | 网站所在的路径（`https://example.com/app/` 就写 `"/app/"`）：页面的 `<base href>`，路由器的 href 就是它下面的页面地址。`asuka build --base` 会覆盖它。见[地址与历史记录](web.md#地址与历史记录)。 |
 

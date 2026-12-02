@@ -1432,6 +1432,66 @@ component NetworkBadge {
 
 `network.current()` は現在のネットワークの状態を、追跡されない値として返します。`network.changes()` はそのストリームで、まず現在の状態を、その後は変わるたびに新しい状態を流します。
 
+## ユーザーの操作：platform/activity
+
+`platform/activity` は、ユーザーが最後にアプリを操作した時を伝えます。操作とは、押すこと（マウスのボタン、指やペンが触れること、トラックパッドのクリック）、キー、ホイールやトラックパッドのスクロール、テキストの編集（ソフトウェアキーボードによるものも含みます）です。ポインターが動くだけでは数えず、アプリ自身がすること（アプリが始めるスクロール、アプリが設定するフィールドのテキスト）も数えません。一定時間操作がなければ警告を出し、その後サインアウトする、といった無操作タイムアウトに使います。見ているだけなので、アプリのビューはこれまでどおりすべてのイベントを受け取ります。
+
+`activity.idleTime()` は最後の操作からの時間、`activity.lastInput()` はその時刻（`time.Time`）、`activity.inputs()` は操作ごとの時刻のストリームで、多くても 1 秒に 1 回です。
+
+```asuka
+import platform/activity
+
+component SignedIn {
+  prop limit: Duration
+  prop warning: Duration
+  state left: Duration? = none
+  state signedOut = false
+
+  // Asleep until the warning's due; then a countdown, which input ends.
+  task {
+    while !signedOut {
+      let idle = activity.idleTime()
+      if idle >= limit {
+        signedOut = true
+      } else if idle >= limit - warning {
+        left = limit - idle
+        await sleep(1s)
+      } else {
+        left = none
+        await sleep(limit - warning - idle)
+      }
+    }
+  }
+
+  Column {
+    if signedOut {
+      Text("Signed out")
+    } else if let l = left {
+      Text("Signing out in {l.seconds().fixed(0)} seconds")
+    } else {
+      Text("Signed in")
+    }
+  }
+}
+```
+
+プラットフォームはアプリのすべてのウィンドウを見ていて、ビューからイベントを奪うことはありません。iOS では各ウィンドウのジェスチャー認識器がタッチやキーの押し始めを見てすぐに失敗し、トラックパッドやマウスのスクロールにはタッチを受け取らないパン、さらにテキストフィールドとテキストビューの変更を見ます。Mac ではローカルイベントモニターとテキストビューの変更、Windows ではメインスレッドのメッセージのフック、Linux では各ウィンドウのキャプチャーフェーズのコントローラー、ブラウザーではドキュメントのキャプチャーする受動的なリスナー（`pointerdown`、`keydown`、`wheel`、`input`）です。デバイスがスリープしている間も時計は進むので、スリープしていた時間もアイドルとして数えます。Android にはまだありません。Android と、プラットフォームのコードなしで動くアプリ（`asuka test` のホスト、プログラム）では、`activity.available()` は false で、`idleTime()` はアプリが起動してからの時間です。`power.idleTime()` は別のもので、コンピューター全体の、すべてのアプリへの操作についての時間です（デスクトップだけ）。
+
+テストではフェイクを使います。`activity.fake()` は `FakeActivity` を返し、その `input()` がユーザーの操作になります。時間はテストの時計で進みます。
+
+```asuka
+import platform/activity
+
+test "idle since the last input" {
+  let user = activity.fake()
+  await sleep(10min)
+  expect(activity.idleTime() == 10min)
+  user.input()
+  await sleep(1s)
+  expect(activity.idleTime() == 1s)
+}
+```
+
 ## ライブラリへの保存：platform/library
 
 `platform/library` は、ユーザーやほかのアプリから見える場所にファイルを保存します。動画はギャラリーに、曲は音楽ライブラリに、どんなファイルでも「ダウンロード」に保存できます。

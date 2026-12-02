@@ -54,15 +54,18 @@ struct Edges {
 
 /// A font: a text style the platform scales with the user's text size,
 /// a size, a weight, a family of the app's (assets/fonts) or the
-/// system's, and its variants: italic, monospaced digits (each digit as
+/// system's, its variants: italic, monospaced digits (each digit as
 /// wide, for numbers that change in place: a timer, a price column) and
-/// small capitals.
+/// small capitals, and the height of a line of it (0: the platform's for
+/// the style; scaled with the text, as the size is), which a lineHeight
+/// of the text's own overrides.
 ///
 ///   font: .title
 ///   font: .largeTitle.bold()
 ///   font: Font(size: 17, weight: .semibold, family: "Inter")
 ///   font: .body.italic()
 ///   font: Font(size: 34, monospacedDigits: true)
+///   font: Font(size: 13, lineHeight: 18)
 struct Font {
   style: TextStyle = .default
   size: float = 0
@@ -71,6 +74,7 @@ struct Font {
   italic: bool = false
   monospacedDigits: bool = false
   smallCaps: bool = false
+  lineHeight: float = 0
 
   let largeTitle = Font(style: .largeTitle)
   let title = Font(style: .title)
@@ -84,18 +88,20 @@ struct Font {
   let caption = Font(style: .caption)
   let caption2 = Font(style: .caption2)
 
-  fn weighted(weight: FontWeight) -> Font = Font(style: style, size: size, weight: weight, family: family, italic: italic, monospacedDigits: monospacedDigits, smallCaps: smallCaps)
-  fn sized(size: float) -> Font = Font(style: style, size: size, weight: weight, family: family, italic: italic, monospacedDigits: monospacedDigits, smallCaps: smallCaps)
-  fn family(name: string) -> Font = Font(style: style, size: size, weight: weight, family: name, italic: italic, monospacedDigits: monospacedDigits, smallCaps: smallCaps)
+  fn weighted(weight: FontWeight) -> Font = Font(style: style, size: size, weight: weight, family: family, italic: italic, monospacedDigits: monospacedDigits, smallCaps: smallCaps, lineHeight: lineHeight)
+  fn sized(size: float) -> Font = Font(style: style, size: size, weight: weight, family: family, italic: italic, monospacedDigits: monospacedDigits, smallCaps: smallCaps, lineHeight: lineHeight)
+  fn family(name: string) -> Font = Font(style: style, size: size, weight: weight, family: name, italic: italic, monospacedDigits: monospacedDigits, smallCaps: smallCaps, lineHeight: lineHeight)
+  /// The font with lines height points high.
+  fn lineHeight(height: float) -> Font = Font(style: style, size: size, weight: weight, family: family, italic: italic, monospacedDigits: monospacedDigits, smallCaps: smallCaps, lineHeight: height)
   fn bold() -> Font = weighted(.bold)
   fn semibold() -> Font = weighted(.semibold)
   fn medium() -> Font = weighted(.medium)
   /// The font's italic face (slanted, where it has none).
-  fn italic() -> Font = Font(style: style, size: size, weight: weight, family: family, italic: true, monospacedDigits: monospacedDigits, smallCaps: smallCaps)
+  fn italic() -> Font = Font(style: style, size: size, weight: weight, family: family, italic: true, monospacedDigits: monospacedDigits, smallCaps: smallCaps, lineHeight: lineHeight)
   /// Every digit as wide (OpenType's tabular figures).
-  fn monospacedDigits() -> Font = Font(style: style, size: size, weight: weight, family: family, italic: italic, monospacedDigits: true, smallCaps: smallCaps)
+  fn monospacedDigits() -> Font = Font(style: style, size: size, weight: weight, family: family, italic: italic, monospacedDigits: true, smallCaps: smallCaps, lineHeight: lineHeight)
   /// Lower case letters drawn as small capitals.
-  fn smallCaps() -> Font = Font(style: style, size: size, weight: weight, family: family, italic: italic, monospacedDigits: monospacedDigits, smallCaps: true)
+  fn smallCaps() -> Font = Font(style: style, size: size, weight: weight, family: family, italic: italic, monospacedDigits: monospacedDigits, smallCaps: true, lineHeight: lineHeight)
 }
 
 /// A box's corner radii, in points. start and end are the sides a line

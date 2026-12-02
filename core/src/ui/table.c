@@ -34,8 +34,8 @@ static const char *const sort_key_names[] = {"column", "ascending"};
 static const ak_shape shape_sort_key = {"SortKey", 2, sort_key_kinds, no_shapes, sort_key_names, 0, NULL, false, NULL};
 static const uint8_t edges_kinds[] = {AK_K_FLOAT, AK_K_FLOAT, AK_K_FLOAT, AK_K_FLOAT, AK_K_FLOAT, AK_K_FLOAT};
 static const ak_shape shape_edges = {"Edges", 6, edges_kinds, no_shapes, NULL, 0, NULL, false, NULL};
-static const uint8_t font_kinds[] = {AK_K_INT, AK_K_FLOAT, AK_K_INT, AK_K_REF, AK_K_BOOL, AK_K_BOOL, AK_K_BOOL};
-static const ak_shape shape_font = {"Font", 7, font_kinds, no_shapes, NULL, 0, NULL, false, NULL};
+static const uint8_t font_kinds[] = {AK_K_INT, AK_K_FLOAT, AK_K_INT, AK_K_REF, AK_K_BOOL, AK_K_BOOL, AK_K_BOOL, AK_K_FLOAT};
+static const ak_shape shape_font = {"Font", 8, font_kinds, no_shapes, NULL, 0, NULL, false, NULL};
 
 // TableColumn's fields.
 enum { COL_ID, COL_TITLE, COL_WIDTH, COL_MIN, COL_MAX, COL_RESIZABLE, COL_SORTABLE, COL_ALIGN };

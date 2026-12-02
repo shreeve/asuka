@@ -433,6 +433,13 @@ static int64_t font_traits(const ak_struct *f) {
 	return (f->f[4].i ? 1 : 0) | (f->f[5].i ? 2 : 0) | (f->f[6].i ? 4 : 0);
 }
 
+// font_line_height is e's Font's lineHeight (0: none).
+static double font_line_height(const ak_view *e) {
+	const ak_val *v = ak_style_get(e, AK_KEY_FONT);
+	const ak_struct *f = v ? v->p : NULL;
+	return f ? f->f[7].f : 0;
+}
+
 static void send_string(ak_view *e, ak_prop p, const ak_val *v) {
 	const ak_str *s = v ? v->p : NULL;
 	ak_batch_set_string(e->r->batch, e->id, p, s ? s->data : "", s ? s->len : 0);
@@ -523,7 +530,7 @@ static void send(ak_view *e, uint16_t key, const ak_val *v, const ak_val *prev) 
 	case AK_KEY_COLOR: ak_batch_set_color(b, id, AK_PROP_COLOR, (ak_color)x.i); break;
 	case AK_KEY_FONT: {
 		if (!text) break;
-		// style, size, weight, family: each sent as it changed.
+		// style, size, weight, family, line height: each sent as it changed.
 		const ak_struct *f = x.p, *o = prev ? prev->p : NULL;
 		int64_t st = f ? f->f[0].i : 0, ost = o ? o->f[0].i : 0;
 		double sz = f ? f->f[1].f : 0, osz = o ? o->f[1].f : 0;
@@ -536,6 +543,10 @@ static void send(ak_view *e, uint16_t key, const ak_val *v, const ak_val *prev) 
 		if (wt != owt) ak_batch_set_enum(b, id, AK_PROP_FONT_WEIGHT, (int32_t)wt);
 		int64_t tr = font_traits(f), otr = font_traits(o);
 		if (tr != otr) ak_batch_set_int(b, id, AK_PROP_FONT_TRAITS, tr);
+		// Font's lineHeight: the text's LineHeight, unless it has its own
+		// (the lineHeight key).
+		double lh = f ? f->f[7].f : 0, olh = o ? o->f[7].f : 0;
+		if (lh != olh && !(ak_style_float(e, AK_KEY_LINE_HEIGHT, 0) > 0)) ak_batch_set_float(b, id, AK_PROP_LINE_HEIGHT, lh);
 		break;
 	}
 	case AK_KEY_TEXT_ALIGN:
@@ -548,7 +559,8 @@ static void send(ak_view *e, uint16_t key, const ak_val *v, const ak_val *prev) 
 		if (text) ak_batch_set_float(b, id, AK_PROP_LETTER_SPACING, x.f);
 		break;
 	case AK_KEY_LINE_HEIGHT:
-		if (text) ak_batch_set_float(b, id, AK_PROP_LINE_HEIGHT, x.f);
+		// None of its own: its Font's lineHeight, if it has one.
+		if (text) ak_batch_set_float(b, id, AK_PROP_LINE_HEIGHT, x.f > 0 ? x.f : font_line_height(e));
 		break;
 	case AK_KEY_TRUNCATION:
 		if (text) ak_batch_set_enum(b, id, AK_PROP_TRUNCATION, (int32_t)x.i);
@@ -602,7 +614,7 @@ static bool is_zero(uint16_t key, ak_val v) {
 		if (key == AK_KEY_FONT) {
 			const ak_struct *f = v.p;
 			const ak_str *fam = f->f[3].p;
-			return f->f[0].i == 0 && f->f[1].f == 0 && f->f[2].i == 0 && (!fam || fam->len == 0) && font_traits(f) == 0;
+			return f->f[0].i == 0 && f->f[1].f == 0 && f->f[2].i == 0 && (!fam || fam->len == 0) && font_traits(f) == 0 && f->f[7].f == 0;
 		}
 		// A radius or border of 0 on every side is none.
 		if (key == AK_KEY_RADIUS) return box_zero(v.p, 8);

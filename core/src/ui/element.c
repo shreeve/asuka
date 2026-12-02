@@ -554,10 +554,11 @@ static ak_lsize measure_cb(void *ctx, ak_lconstraints c) {
 		k.font_weight = (int32_t)f->f[2].i;
 		k.family = f->f[3].p;
 		k.font_traits = (int32_t)((f->f[4].i ? 1 : 0) | (f->f[5].i ? 2 : 0) | (f->f[6].i ? 4 : 0));
+		k.line_height = (float)f->f[7].f;  // Font's lineHeight, under the text's own
 	}
 	k.lines = ak_style_int(e, AK_KEY_LINES, 0);
 	k.letter_spacing = ak_style_float(e, AK_KEY_LETTER_SPACING, 0);
-	k.line_height = ak_style_float(e, AK_KEY_LINE_HEIGHT, 0);
+	if (ak_style_float(e, AK_KEY_LINE_HEIGHT, 0) > 0) k.line_height = ak_style_float(e, AK_KEY_LINE_HEIGHT, 0);
 	k.min_scale = ak_style_float(e, AK_KEY_MINIMUM_SCALE, 0);
 	k.font_scale = ak_view_font_scale(e);
 	k.scale = ak_view_scale(e);

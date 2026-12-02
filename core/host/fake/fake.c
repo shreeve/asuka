@@ -626,8 +626,9 @@ static void apply_op(ak_fake *f, const ak_op *op) {
 		const ak_prop_info *info = ak_prop_of(v->kind, op->prop);
 		if (!info || info->type != op->value.type)
 			{ fail(f, "SetProp: %s has no %s prop %u", kind_str(v->kind, kb), op->value.type < AK_T_COUNT ? type_names[op->value.type] : "?", op->prop); return; }
-		if (v->kind == AK_KIND_SHEET && op->prop == AK_PROP_SHEET_FULL_SCREEN && v->presented)
-			{ fail(f, "SetProp: a sheet's FullScreen after its Present: a host presents it as it was"); return; }
+		if (v->kind == AK_KIND_SHEET && (op->prop == AK_PROP_SHEET_FULL_SCREEN || op->prop == AK_PROP_SHEET_MOVABLE || op->prop == AK_PROP_SHEET_RESIZABLE ||
+		                                     op->prop == AK_PROP_SHEET_DISMISS_OUTSIDE) && v->presented)
+			{ fail(f, "SetProp: a sheet's %s after its Present: a host presents it as it was", op->prop == AK_PROP_SHEET_MOVABLE ? "Movable" : op->prop == AK_PROP_SHEET_RESIZABLE ? "Resizable" : op->prop == AK_PROP_SHEET_DISMISS_OUTSIDE ? "DismissOutside" : "FullScreen"); return; }
 		if (v->kind == AK_KIND_SHEET && !sheet_prop_ok(f, v, op)) return;
 		set_prop(v, op->prop, &op->value);
 		if (v->kind == AK_KIND_SHEET && op->prop == AK_PROP_SHEET_DETENT) {

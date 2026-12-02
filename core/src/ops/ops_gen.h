@@ -423,6 +423,12 @@ enum {
 	AK_PROP_SHEET_CORNER_RADIUS = 71,
 	// the user can't dismiss it by dragging it down or tapping outside it (iOS's isModalInPresentation, a BottomSheetBehavior that isn't hideable); Android's back and Escape still do, as a full-screen sheet's
 	AK_PROP_SHEET_NO_DISMISS = 72,
+	// a desktop's sheet the user can move (and with Resizable, resize), sent before Present: a Mac's a modal window over its window (which takes no input meanwhile) rather than a sheet attached to it, with no title bar (moved by its background), fading in where it opens; the web's a card over a backdrop the user moves by its background; Windows' modal window already is one. A phone's sheet, Linux's dialog and a FullScreen sheet ignore it. A fit sheet (its one detent Fit) follows its content as any fit sheet; a Resizable one opens at its content's size (the core sends one Fit), the least the user sizes it to, and after it the host sizes it, as a sheet that isn't fit
+	AK_PROP_SHEET_MOVABLE = 73,
+	// with Movable, a dialog the user can also resize, sent before Present: a Mac's window resizable at its edges, the web's card resized by its corner. A movable sheet isn't resizable without it, as a desktop's dialogs aren't
+	AK_PROP_SHEET_RESIZABLE = 74,
+	// with Movable, a press outside the dialog dismisses it as Escape does, sent before Present: a Mac's on the window it's over, the web's on its backdrop. Without it a movable sheet takes no press outside (a Mac's beeps)
+	AK_PROP_SHEET_DISMISS_OUTSIDE = 75,
 };
 
 // Alert props.

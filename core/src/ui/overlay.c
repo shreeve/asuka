@@ -145,6 +145,9 @@ static void sheet_apply(ak_view *e, const ak_sheet_opts *o, bool made) {
 			// platform (the web's): its own first one settles how it fits.
 			pv->fit_wait = fit;
 			ak_prov_fit_mode(pv, fit, only, e->r->env.platform);
+			// A resizable movable sheet fits its content once, as it
+			// opens: then it's as big as the user makes it.
+			pv->fit_once = fit && o->movable && o->resizable;
 		} else if (!pv->fit_wait) {
 			ak_prov_fit_mode(pv, fit, only, pv->env.platform);
 		} else {
@@ -240,6 +243,12 @@ ak_view *ak_sheet_present(ak_ui_root *r, ak_owner *owner, ak_closure *build, ak_
 	ak_batch *b = r->batch;
 	ak_batch_set_int(b, e->id, AK_PROP_SHEET_WINDOW, up->id);
 	if (o->full) ak_batch_set_bool(b, e->id, AK_PROP_SHEET_FULL_SCREEN, true);
+	if (!o->full && o->movable) {
+		ak_batch_set_bool(b, e->id, AK_PROP_SHEET_MOVABLE, true);
+		if (o->resizable) ak_batch_set_bool(b, e->id, AK_PROP_SHEET_RESIZABLE, true);
+		// dismissible: false keeps a press outside from dismissing it.
+		if (o->dismiss_outside && !o->no_dismiss) ak_batch_set_bool(b, e->id, AK_PROP_SHEET_DISMISS_OUTSIDE, true);
+	}
 	sheet_apply(e, o, true);
 	if (o->routed) ak_batch_set_bool(b, e->id, AK_PROP_SHEET_ROUTED, true);
 	ak_view_listen(e, AK_EVENT_DISMISSED);
@@ -300,6 +309,7 @@ static ak_sheet_opts sheet_el_opts(ak_view *e) {
 	const ak_val *d = key_of(e, AK_KEY_SHEET_DETENTS), *at = key_of(e, AK_KEY_SHEET_DETENT), *u = key_of(e, AK_KEY_SHEET_UNDIMMED);
 	const ak_val *g = key_of(e, AK_KEY_SHEET_GRABBER), *f = key_of(e, AK_KEY_SHEET_FULL_SCREEN), *c = key_of(e, AK_KEY_SHEET_CORNER_RADIUS);
 	const ak_val *dis = key_of(e, AK_KEY_SHEET_DISMISSIBLE);
+	const ak_val *m = key_of(e, AK_KEY_SHEET_MOVABLE), *z = key_of(e, AK_KEY_SHEET_RESIZABLE), *out = key_of(e, AK_KEY_SHEET_DISMISS_OUTSIDE);
 	return (ak_sheet_opts){
 	    .detents = d ? d->p : NULL,
 	    .detent = at ? *at : (ak_val){0},
@@ -308,6 +318,9 @@ static ak_sheet_opts sheet_el_opts(ak_view *e) {
 	    .grabber = g && g->i,
 	    .full = f && f->i,
 	    .no_dismiss = dis && !dis->i,
+	    .movable = m && m->i,
+	    .resizable = z && z->i,
+	    .dismiss_outside = out && out->i,
 	    .listen_height = ak_view_handler(e, AK_EV_SHEET_RESIZE) != NULL,
 	};
 }

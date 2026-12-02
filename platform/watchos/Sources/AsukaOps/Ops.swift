@@ -276,6 +276,9 @@ public enum AsukaProp {
         public static let undimmed: UInt16 = 70
         public static let cornerRadius: UInt16 = 71
         public static let noDismiss: UInt16 = 72
+        public static let movable: UInt16 = 73
+        public static let resizable: UInt16 = 74
+        public static let dismissOutside: UInt16 = 75
     }
 
     public enum Alert {

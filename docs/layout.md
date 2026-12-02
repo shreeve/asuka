@@ -566,6 +566,11 @@ Transforms, `transition` and `shared` are for animation: see
   `Font(size: 34, italic: true, monospacedDigits: true)`. A font with no
   italic face is slanted, and one with no small capitals draws smaller
   capitals. Windows' buttons and fields take italic, not the other two.
+- **A line height**: `Font(size: 13, lineHeight: 18)` or
+  `.lineHeight(18)`, the height of a line in points, as the `lineHeight`
+  key below gives it, scaled with the text as the size is; 0, the
+  default, is the platform's for the style. A `lineHeight` of the text's
+  own is over it.
 
 `color` is the text's color, `textAlign` its alignment (`.start`,
 `.center`, `.end`, `.justify`), and `lines` the most lines it shows; 0,

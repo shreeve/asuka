@@ -1432,6 +1432,66 @@ component NetworkBadge {
 
 `network.current()` 返回此刻的网络状态，不会被追踪；`network.changes()` 则是网络状态的流：先给出当前状态，之后每次变化时再给出一次。
 
+## 用户的操作：platform/activity
+
+`platform/activity` 告诉你用户最后一次操作应用是什么时候。操作包括按下（鼠标按键、手指或触控笔按下、触控板点按）、按键、滚轮或触控板滚动、编辑文本（包括软键盘的输入）。只是移动指针不算，应用自己做的事（它自己发起的滚动、它设置的字段文本）也不算。用它来做无操作超时：一段时间没有操作就先警告，然后退出登录。它只是旁观：应用的视图照常收到所有事件。
+
+`activity.idleTime()` 是距上一次操作过了多久，`activity.lastInput()` 是那一刻的时间（`time.Time`），`activity.inputs()` 是每次操作的时间组成的流，最多每秒一次。
+
+```asuka
+import platform/activity
+
+component SignedIn {
+  prop limit: Duration
+  prop warning: Duration
+  state left: Duration? = none
+  state signedOut = false
+
+  // Asleep until the warning's due; then a countdown, which input ends.
+  task {
+    while !signedOut {
+      let idle = activity.idleTime()
+      if idle >= limit {
+        signedOut = true
+      } else if idle >= limit - warning {
+        left = limit - idle
+        await sleep(1s)
+      } else {
+        left = none
+        await sleep(limit - warning - idle)
+      }
+    }
+  }
+
+  Column {
+    if signedOut {
+      Text("Signed out")
+    } else if let l = left {
+      Text("Signing out in {l.seconds().fixed(0)} seconds")
+    } else {
+      Text("Signed in")
+    }
+  }
+}
+```
+
+各平台都会观察应用的每一个窗口，但从不从视图那里拿走事件：在 iOS 上，每个窗口上有一个手势识别器，看到触摸或按键开始后立即失败，另有一个不接收触摸的平移手势用于触控板和鼠标滚动，并观察文本框和文本视图的变化；在 Mac 上是本地事件监视器和文本视图的变化；在 Windows 上是主线程消息的钩子；在 Linux 上是每个窗口捕获阶段的控制器；在浏览器中是文档上捕获阶段的被动监听器（`pointerdown`、`keydown`、`wheel`、`input`）。设备睡眠时时钟照常走，所以睡眠的时间也算作空闲。Android 还不支持：在 Android 上，以及在没有平台代码的地方运行的应用（`asuka test` 的宿主、程序）中，`activity.available()` 为 false，`idleTime()` 是应用启动以来的时间。`power.idleTime()` 是另一回事：整台电脑上所有应用的操作，只在桌面平台上有。
+
+测试时用替身：`activity.fake()` 给出一个 `FakeActivity`，它的 `input()` 就是用户的操作，时间按测试的时钟走。
+
+```asuka
+import platform/activity
+
+test "idle since the last input" {
+  let user = activity.fake()
+  await sleep(10min)
+  expect(activity.idleTime() == 10min)
+  user.input()
+  await sleep(1s)
+  expect(activity.idleTime() == 1s)
+}
+```
+
 ## 保存到媒体库：platform/library
 
 `platform/library` 把文件保存到用户和其他应用都能找到的地方：视频存进相册，歌曲存进音乐，任何文件都可以存进“下载”。

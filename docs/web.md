@@ -49,7 +49,8 @@ static site in `dist/web`:
 
 - `index.html` and `manifest.webmanifest` (a web app manifest, so a
   browser offers to install the app; its icons from `asuka.toml`'s
-  `icon`, with a favicon and iOS's home screen icon);
+  `icon` (the favicon and the manifest's 192 and 512 icons from
+  `web.icon` when it's set), with a favicon and iOS's home screen icon);
 - the app, `asuka.<digest>.wasm`, optimized and stripped;
 - Asuka's own files in `asuka/<digest>/` (with SQLite's WebAssembly
   module, for an app that imports `platform/sqlite`), and its platform

@@ -129,3 +129,69 @@ func TestDevWebIcon(t *testing.T) {
 		t.Errorf("with no icon, the favicon: %d", w.Code)
 	}
 }
+
+// web.icon is the page's own icon, ahead of the app's: its favicon and
+// the manifest's icons. iOS's home screen icon and the manifest's
+// maskable icon stay the app's, which is opaque for iOS; with no app
+// icon they're web.icon too.
+func TestWebPageIcon(t *testing.T) {
+	blue := color.NRGBA{R: 0x20, G: 0x60, B: 0xc0, A: 0xff}
+	seeThrough := color.NRGBA{R: 0xc0, G: 0x30, B: 0x30, A: 0x80}
+	both := &appConfig{Icon: writeIcon(t, blue)}
+	both.Web.Icon = writeIcon(t, seeThrough)
+	if _, c := devIcon(t, newDevServer(both), "/icons/favicon.png"); c != seeThrough {
+		t.Errorf("the favicon is %v, want web.icon's %v", c, seeThrough)
+	}
+	if _, c := devIcon(t, newDevServer(both), "/icons/apple-touch-icon.png"); c != blue {
+		t.Errorf("iOS's home screen icon is %v, want the app's icon's %v", c, blue)
+	}
+	page := &appConfig{}
+	page.Web.Icon = both.Web.Icon
+	if !strings.Contains(devGet(newDevServer(page), "/").Body.String(), `href="icons/favicon.png"`) {
+		t.Error("with web.icon alone, the page doesn't link its favicon")
+	}
+	if _, c := devIcon(t, newDevServer(page), "/icons/apple-touch-icon.png"); c != seeThrough {
+		t.Errorf("with web.icon alone, iOS's home screen icon is %v, want %v", c, seeThrough)
+	}
+
+	// A build's: the files webIcons makes, and the manifest's maskable icon.
+	read := func(p string) (int, color.NRGBA) {
+		f, err := os.Open(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		img, err := png.Decode(f)
+		if err != nil {
+			t.Fatalf("%s: %v", p, err)
+		}
+		b := img.Bounds()
+		return b.Dx(), color.NRGBAModel.Convert(img.At(b.Dx()/2, b.Dy()/2)).(color.NRGBA)
+	}
+	dir := t.TempDir()
+	maskable, err := webIcons(both, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if maskable != "icons/icon-maskable-512.png" {
+		t.Errorf("the maskable icon is %s", maskable)
+	}
+	for name, want := range map[string]struct {
+		px int
+		c  color.NRGBA
+	}{
+		"favicon.png": {32, seeThrough}, "icon-192.png": {192, seeThrough}, "icon-512.png": {512, seeThrough},
+		"apple-touch-icon.png": {180, blue}, "icon-maskable-512.png": {512, blue},
+	} {
+		if px, c := read(filepath.Join(dir, name)); px != want.px || c != want.c {
+			t.Errorf("%s: %d pixels of %v, want %d of %v", name, px, c, want.px, want.c)
+		}
+	}
+	dir = t.TempDir()
+	if maskable, err := webIcons(&appConfig{Icon: both.Icon}, dir); err != nil || maskable != "icons/icon-512.png" {
+		t.Errorf("with the app's icon alone, the maskable icon is %s (%v)", maskable, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "icon-maskable-512.png")); err == nil {
+		t.Error("with the app's icon alone, a maskable icon of its own was made")
+	}
+}

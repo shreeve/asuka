@@ -26,7 +26,7 @@ asuka build --target web examples/counter       # 静的サイトを examples/co
 
 `asuka build --target web` は、アプリを WebAssembly としてビルドして、`dist/web` に静的サイトを作ります。中身は次のとおりです。
 
-- `index.html` と `manifest.webmanifest`（Web アプリマニフェスト。これがあると、ブラウザーがアプリのインストールを提案します。アイコンは `asuka.toml` の `icon` から作られ、ファビコンと iOS のホーム画面アイコンも含まれます）。
+- `index.html` と `manifest.webmanifest`（Web アプリマニフェスト。これがあると、ブラウザーがアプリのインストールを提案します。アイコンは `asuka.toml` の `icon` から作られ（`web.icon` を設定すると、ファビコンとマニフェストの 192 と 512 のアイコンはそこから作られます）、ファビコンと iOS のホーム画面アイコンも含まれます）。
 - アプリ本体の `asuka.<digest>.wasm`。最適化され、シンボルが取り除かれて（stripped）います。
 - `asuka/<digest>/` 内の Asuka 自身のファイル（`platform/sqlite` をインポートするアプリでは、SQLite の WebAssembly モジュールも含まれます）と、プラットフォームパッケージのスクリプト。
 - アプリの service worker である `sw.js`。`index.html` と同じ場所に置かれ（スコープはサイトのフォルダー）、サイトのファイルを保持するので、ネットワークがなくてもアプリが起動します（[オフライン](#オフライン)）。また、アプリのページが一つも開いていない間も、アプリの通知とプッシュ通知を表示します（[通知と Web Push](#通知と-web-push)）。

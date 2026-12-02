@@ -612,7 +612,7 @@ func (l *loader) compile(root *unit) *Result {
 	if len(res.Diags) > 0 || l.opts.CheckOnly {
 		return res
 	}
-	accent, accentFlags, err := appAccent(root.dir, l.opts.Variant)
+	accent, accentFlags, accentDark, err := appAccent(root.dir, l.opts.Variant)
 	if err != nil {
 		pos := syntax.Position{Filename: filepath.Join(root.dir, "asuka.toml"), Line: 1, Column: 1}
 		res.Diags = append(res.Diags, check.NewDiagnostic(pos, pos, diag.InvalidProject, "%s", err.Error()))
@@ -643,7 +643,7 @@ func (l *loader) compile(root *unit) *Result {
 	// Code the optimizer leaves alone names its locals for the debugger
 	// (asuka dev's): the optimizer's passes move values between
 	// registers, so its code has none.
-	p, diags := ir.Lower(prog, &ir.Options{Platform: string(l.opts.Platform.Or()), Debug: l.opts.Debug, Version: projectVersion(vdir, l.opts.Variant), Lang: l.opts.Lang, Direction: l.opts.Direction, Accent: accent, AccentFlags: accentFlags, Cover: cover, NoFuse: l.opts.NoFuse, Locals: !optimize,
+	p, diags := ir.Lower(prog, &ir.Options{Platform: string(l.opts.Platform.Or()), Debug: l.opts.Debug, Version: projectVersion(vdir, l.opts.Variant), Lang: l.opts.Lang, Direction: l.opts.Direction, Accent: accent, AccentFlags: accentFlags, AccentDark: accentDark, Cover: cover, NoFuse: l.opts.NoFuse, Locals: !optimize,
 		Preview: preview, PreviewTests: l.opts.PreviewTests, Consts: consts})
 	res.Diags = append(res.Diags, diags...)
 	if len(res.Diags) > 0 {
@@ -759,12 +759,6 @@ func hasExterns(p *check.Package) bool {
 	return false
 }
 
-// appAccent is the app's accent color from its asuka.toml (accent =
-// "#rrggbb" or "#rrggbbaa"), as the wire's Color (0: none, the
-// platform's), and its flags (1: android.dynamicColor, the wallpaper's
-// colors where the system has them). The module's init gives them to the
-// core, which sends them to the host as the app mounts, so asuka dev's
-// player shows each app's.
 // projectVersion is asuka.toml's version in dir ("" for none), the
 // variant's over it.
 func projectVersion(dir, variant string) string {
@@ -899,32 +893,51 @@ func describeJSON(v any) string {
 	return "none of those"
 }
 
-func appAccent(dir, variant string) (uint64, uint8, error) {
+// appAccent is the app's accent color from its asuka.toml (accent =
+// "#rrggbb" or "#rrggbbaa"), as the wire's Color (0: none, the
+// platform's), its flags (1: android.dynamicColor, the wallpaper's
+// colors where the system has them) and its color in dark mode
+// (accentDark; 0: the accent in both). The module's init gives them to the
+// core, which sends them to the host as the app mounts, so asuka dev's
+// player shows each app's.
+func appAccent(dir, variant string) (accent uint64, flags uint8, dark uint64, err error) {
 	var m struct {
-		Accent  string `json:"accent"`
-		Android struct {
+		Accent     string `json:"accent"`
+		AccentDark string `json:"accentDark"`
+		Android    struct {
 			DynamicColor bool `json:"dynamicColor"`
 		} `json:"android"`
 	}
 	if ok, err := readManifest(dir, variant, &m); !ok || err != nil {
-		return 0, 0, nil // the CLI reports the manifest's own errors
+		return 0, 0, 0, nil // the CLI reports the manifest's own errors
 	}
-	var flags uint8
 	if m.Android.DynamicColor {
 		flags = 1
 	}
-	if m.Accent == "" {
-		return 0, flags, nil
+	if accent, err = wireColor("accent", m.Accent); err != nil {
+		return 0, 0, 0, err
 	}
-	h := strings.TrimPrefix(m.Accent, "#")
+	if dark, err = wireColor("accentDark", m.AccentDark); err != nil {
+		return 0, 0, 0, err
+	}
+	return accent, flags, dark, nil
+}
+
+// wireColor is asuka.toml's color key ("#rrggbb" or "#rrggbbaa") as the
+// wire's Color, ops.Color's RGBA (0 for "").
+func wireColor(key, s string) (uint64, error) {
+	if s == "" {
+		return 0, nil
+	}
+	h := strings.TrimPrefix(s, "#")
 	if len(h) == 6 {
 		h += "ff"
 	}
 	v, err := strconv.ParseUint(h, 16, 32)
 	if len(h) != 8 || err != nil {
-		return 0, 0, fmt.Errorf("asuka.toml: accent %q (want #rrggbb or #rrggbbaa)", m.Accent)
+		return 0, fmt.Errorf("asuka.toml: %s %q (want #rrggbb or #rrggbbaa)", key, s)
 	}
-	return 2<<32 | v, flags, nil // ops.Color's RGBA
+	return 2<<32 | v, nil
 }
 
 // nativeClass is what a package's platforms' code registers its native

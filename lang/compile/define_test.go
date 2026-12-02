@@ -165,7 +165,7 @@ func TestVariantVersion(t *testing.T) {
 	if v := projectVersion(writeManifest(t, defineManifest), ""); v != "1.0" {
 		t.Errorf("the version: %q", v)
 	}
-	acc, _, _ := appAccent(writeManifest(t, "accent = \"#000000\"\n[variant.b]\naccent = \"#ffffff\"\n"), "b")
+	acc, _, _, _ := appAccent(writeManifest(t, "accent = \"#000000\"\n[variant.b]\naccent = \"#ffffff\"\n"), "b")
 	if acc != 2<<32|0xffffffff {
 		t.Errorf("b's accent: %x", acc)
 	}

@@ -132,7 +132,7 @@ export const KindProp = Object.freeze({
   Stack: Object.freeze({ Routed: 64 }),
   Screen: Object.freeze({ Title: 64, Actions: 65, BackGesture: 66, Icon: 67, Search: 68, SearchText: 69, SearchButton: 70, ZoomFrom: 71, LargeTitle: 72, BarColor: 73, Toolbar: 74, Primary: 75, PrimaryExtended: 76, Badge: 77 }),
   Tabs: Object.freeze({ Selected: 64 }),
-  Sheet: Object.freeze({ Detents: 64, Grabber: 65, Window: 66, FullScreen: 67, Routed: 68, Detent: 69, Undimmed: 70, CornerRadius: 71, NoDismiss: 72 }),
+  Sheet: Object.freeze({ Detents: 64, Grabber: 65, Window: 66, FullScreen: 67, Routed: 68, Detent: 69, Undimmed: 70, CornerRadius: 71, NoDismiss: 72, Movable: 73, Resizable: 74, DismissOutside: 75 }),
   Alert: Object.freeze({ Title: 64, Message: 65, Buttons: 66, Style: 67, Window: 68, Fields: 69 }),
   Image: Object.freeze({ Source: 64, Mode: 65, Placeholder: 66, PlaceholderImage: 67, PlaceholderMode: 68, Transition: 69, Paused: 70, Headers: 71, Cache: 72 }),
   Native: Object.freeze({ Type: 64, Prop: 65 }),

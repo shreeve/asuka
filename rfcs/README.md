@@ -35,6 +35,7 @@ Each RFC is a file `NNNN-short-name.md` with a header:
 | [0018](0018-pure-code-build-time-values-and-error-sets.md) | Pure code, values made at build time, and the errors a function throws; kept test results, what a dependency reaches | Built |
 | [0019](0019-pure-and-platform-packages.md) | Pure packages, platform packages, and packages from repositories; target for the OS | Built |
 | [0020](0020-servers-on-every-core.md) | Servers on every core: `http.serve(workers:)`, handlers that run in parallel | Draft |
+| [0018](0018-indentation-blocks.md) | Blocks by indentation: a deeper line opens a block, braces stay for one line | Draft |
 
 ## Background: hot reload today
 

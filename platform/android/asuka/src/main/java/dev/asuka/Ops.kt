@@ -279,6 +279,9 @@ object AsukaProp {
         const val UNDIMMED = 70
         const val CORNER_RADIUS = 71
         const val NO_DISMISS = 72
+        const val MOVABLE = 73
+        const val RESIZABLE = 74
+        const val DISMISS_OUTSIDE = 75
     }
 
     object Alert {

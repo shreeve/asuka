@@ -190,6 +190,9 @@ static const ak_prop_info props_Sheet[] = {
 	{"Undimmed", AK_T_INT, -1},
 	{"CornerRadius", AK_T_FLOAT, -1},
 	{"NoDismiss", AK_T_BOOL, -1},
+	{"Movable", AK_T_BOOL, -1},
+	{"Resizable", AK_T_BOOL, -1},
+	{"DismissOutside", AK_T_BOOL, -1},
 };
 
 static const ak_prop_info props_Alert[] = {
@@ -453,7 +456,7 @@ const ak_prop_info *const ak_kind_props[AK_KIND_COUNT] = {
 	props_Disclosure,
 };
 
-const uint8_t ak_kind_prop_counts[AK_KIND_COUNT] = {0, 6, 1, 3, 16, 2, 3, 7, 10, 1, 1, 14, 1, 9, 6, 9, 2, 2, 0, 1, 2, 2, 4, 3, 2, 9, 17, 6, 5, 2, 3, 2, 1, 3, 3, 5, 3, 2, 4, 3, 6, 4, 5, 5, 2};
+const uint8_t ak_kind_prop_counts[AK_KIND_COUNT] = {0, 6, 1, 3, 16, 2, 3, 7, 10, 1, 1, 14, 1, 12, 6, 9, 2, 2, 0, 1, 2, 2, 4, 3, 2, 9, 17, 6, 5, 2, 3, 2, 1, 3, 3, 5, 3, 2, 4, 3, 6, 4, 5, 5, 2};
 
 static const char *const enum_Role[] = {"None", "Button", "Header", "Image", "Link", "Text", "Search", "Checkbox", "Radio", "RadioGroup", "Switch", "Tab", "TabList", "TabPanel", "Slider", "SpinButton", "ProgressBar", "Meter", "Menu", "MenuBar", "MenuItem", "MenuItemCheckbox", "MenuItemRadio", "Listbox", "Option", "ComboBox", "Dialog", "AlertDialog", "Tooltip", "Group", "Separator", "Toolbar", "Status"};
 static const char *const enum_A11yChecked[] = {"None", "Unchecked", "Checked", "Mixed"};

@@ -403,6 +403,7 @@ typedef struct ak_prov {
 	bool fit_measure;  // a sheet with Detent fit among others, or on a phone: laid out at its size, its content's height measured for the fit detent
 	bool fit_only;   // its one detent is fit
 	bool fit_wait;   // a sheet asking to fit its content waits for its room (its first Environment)
+	bool fit_once;   // a resizable movable fit sheet: its content's size as it opens, then the host's (the user's)
 	bool fit_win;    // a window sized to its content
 	bool fit_sent;
 	// An enclosing provider whose environment it takes, as that changes,
@@ -540,6 +541,7 @@ typedef struct {
 	ak_val undimmed;        // the tallest Detent not dimming what's behind (.p NULL: none)
 	float corner;           // its corners' radius (0: the platform's)
 	bool grabber, full, no_dismiss, routed;
+	bool movable, resizable, dismiss_outside;  // a desktop's dialog the user moves (and resizes; dismisses by a press outside)
 	bool listen_height;     // it reports its height (SheetHeight)
 } ak_sheet_opts;
 ak_view *ak_sheet_present(ak_ui_root *r, ak_owner *owner, ak_closure *build, ak_val *args, uint32_t nargs, const ak_sheet_opts *o,

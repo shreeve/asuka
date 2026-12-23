@@ -454,6 +454,12 @@ type appConfig struct {
 	Analytics analyticsConfig `json:"analytics"`
 	// Web is what a web build needs (cmd/asuka/web.go).
 	Web struct {
+		// Icon is the page's own icon (default: the app's icon), which may
+		// be transparent where the app's icon is opaque for iOS: its
+		// favicon, the manifest's 192 and 512 icons and a notification's
+		// icon. iOS's home screen icon and the manifest's maskable icon stay
+		// the app's icon when it has one (webFullIcon).
+		Icon string `json:"icon"`
 		// VapidPublicKey is the app server's VAPID public key (base64url, an
 		// uncompressed P-256 point), for platform/push's Web Push: the browser
 		// subscribes with it, and the server signs with its private key
@@ -656,6 +662,9 @@ func loadConfig(dir string) (*appConfig, error) {
 		if !filepath.IsAbs(p) {
 			c.AlternateIcons[name] = filepath.Join(dir, p)
 		}
+	}
+	if c.Web.Icon != "" && !filepath.IsAbs(c.Web.Icon) {
+		c.Web.Icon = filepath.Join(dir, c.Web.Icon)
 	}
 	if c.Android.Keystore != "" && !filepath.IsAbs(c.Android.Keystore) {
 		c.Android.Keystore = filepath.Join(dir, c.Android.Keystore)

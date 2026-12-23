@@ -117,9 +117,10 @@ private var asukaPanelRadius: CGFloat {
     }
 
     /// Whether n, at the detent it's at, leaves its window usable: no
-    /// taller than Undimmed's.
+    /// taller than Undimmed's. A movable sheet is a window of its own
+    /// (Navigation.swift), never a panel.
     func wantsPanel(_ n: AsukaNode, _ over: AsukaWin) -> Bool {
-        guard let nav = n.nav, !nav.full, !fitsContent(n), nav.undimmed >= 1 else { return false }
+        guard let nav = n.nav, !nav.full, !nav.movable, !fitsContent(n), nav.undimmed >= 1 else { return false }
         let hs = detentHeights(n, over)
         guard nav.undimmed <= hs.count else { return false }
         let i = detentIndex(n, hs)
